@@ -220,6 +220,54 @@ function generateHTML(results, dateStr) {
 </html>`;
 }
 
+async function postToSlack(dateStr, resultsCount, usedFallback = false) {
+  try {
+    const slack = require('@slack/web-api').WebClient ? new (require('@slack/web-api').WebClient)(process.env.SLACK_BOT_TOKEN) : null;
+    if (!slack) {
+      console.log('Slack MCP not available, skipping notification');
+      return;
+    }
+
+    const message = {
+      blocks: [
+        {
+          type: 'header',
+          text: {
+            type: 'plain_text',
+            text: `📊 Daily Car Research Report - ${dateStr}`
+          }
+        },
+        {
+          type: 'section',
+          text: {
+            type: 'mrkdwn',
+            text: `*Results:* ${resultsCount} cars analyzed\n*Data:* ${usedFallback ? '⚠️ Market estimates' : '✓ Live pricing'}\n*File:* results-${dateStr}.html`
+          }
+        },
+        {
+          type: 'divider'
+        },
+        {
+          type: 'section',
+          text: {
+            type: 'mrkdwn',
+            text: `*Cars Researched:*\n• Lexus RX 350 AWD\n• Lexus RC 350 AWD Hybrid\n• Volvo XC60 T5 Plus\n• Mercedes GLC300\n• Audi Q5\n\n*Parameters:* Down $0/$3000 • 36mo lease • 12k/15k miles • Lexus buy $10k down, 3-4% rate, 60-72mo`
+          }
+        }
+      ]
+    };
+
+    await slack.chat.postMessage({
+      channel: process.env.SLACK_CHANNEL || '#car-research',
+      blocks: message.blocks
+    });
+
+    console.log('✓ Posted to Slack');
+  } catch (error) {
+    console.warn('Slack notification skipped:', error.message);
+  }
+}
+
 async function runScheduledUpdate() {
   console.log('Starting scheduled update...');
 
@@ -342,8 +390,11 @@ async function runScheduledUpdate() {
     const timestamp = today.toLocaleString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     console.log(`✓ Updated results at ${timestamp}`);
     console.log(`✓ Generated report: ${htmlFilename} (${results.length} results${usedFallback ? ', fallback data' : ''})`);
-    console.log('Complete. Exit 0.');
 
+    // Post to Slack
+    await postToSlack(dateStr, results.length, usedFallback);
+
+    console.log('Complete. Exit 0.');
     process.exit(0);
   } catch (err) {
     console.error('Scheduled update failed:', err.message);
@@ -363,6 +414,9 @@ async function runScheduledUpdate() {
       fs.writeFileSync(htmlPath, htmlContent);
 
       console.log(`✓ Generated fallback report: ${htmlFilename}`);
+
+      // Post fallback notification to Slack
+      await postToSlack(dateStr, fallbackData.length, true);
     } catch (fallbackErr) {
       console.error('Failed to generate fallback report:', fallbackErr.message);
     }
