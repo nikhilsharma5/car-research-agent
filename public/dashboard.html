@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Lease Research Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #2c3e50;
+            color: #ecf0f1;
+            overflow-y: auto;
+            padding: 20px;
+            border-right: 1px solid #34495e;
+        }
+
+        .sidebar h2 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #bdc3c7;
+        }
+
+        .search-history {
+            list-style: none;
+        }
+
+        .search-history-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #34495e;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+        .search-history-item:hover {
+            background: #455a64;
+        }
+
+        .search-history-item.active {
+            background: #3498db;
+        }
+
+        .main {
+            flex: 1;
+            overflow: auto;
+            padding: 30px;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            font-size: 28px;
+            color: #2c3e50;
+        }
+
+        .metadata {
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .filters {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            font-size: 13px;
+            text-transform: uppercase;
+            color: #2c3e50;
+        }
+
+        .filter-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-options input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        .filter-options label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 400;
+            font-size: 13px;
+            text-transform: none;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: #2c3e50;
+            color: white;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        th:hover {
+            background: #34495e;
+        }
+
+        th::after {
+            content: ' ↕';
+            opacity: 0.5;
+        }
+
+        th.sort-asc::after {
+            content: ' ↑';
+            opacity: 1;
+            color: #3498db;
+        }
+
+        th.sort-desc::after {
+            content: ' ↓';
+            opacity: 1;
+            color: #3498db;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ecf0f1;
+            font-size: 13px;
+        }
+
+        tbody tr {
+            transition: background 0.1s;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fafafa;
+        }
+
+        td.deal-green {
+            background: #d4edda !important;
+            color: #155724;
+            font-weight: 600;
+        }
+
+        td.deal-yellow {
+            background: #fff3cd !important;
+            color: #856404;
+        }
+
+        td.deal-red {
+            background: #f8d7da !important;
+            color: #721c24;
+        }
+
+        a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .no-data {
+            padding: 40px;
+            text-align: center;
+            color: #999;
+        }
+
+        .loading {
+            padding: 40px;
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2>Search History</h2>
+            <ul class="search-history" id="searchHistory">
+                <li class="no-data">Loading...</li>
+            </ul>
+        </div>
+
+        <div class="main">
+            <h1>🚗 Car Lease Research</h1>
+            <div class="metadata" id="metadata">Loading search data...</div>
+
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Make</label>
+                    <div class="filter-options">
+                        <label><input type="checkbox" name="make" value="Lexus" checked> Lexus</label>
+                        <label><input type="checkbox" name="make" value="Volvo" checked> Volvo</label>
+                        <label><input type="checkbox" name="make" value="Mercedes" checked> Mercedes</label>
+                        <label><input type="checkbox" name="make" value="Audi" checked> Audi</label>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>Mileage</label>
+                    <div class="filter-options">
+                        <label><input type="checkbox" name="mileage" value="12000" checked> 12k/yr</label>
+                        <label><input type="checkbox" name="mileage" value="15000" checked> 15k/yr</label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tableContainer" class="loading">Loading data...</div>
+        </div>
+    </div>
+
+    <script>
+        let allResults = [];
+        let filteredResults = [];
+
+        const makeFilters = new Set(['Lexus', 'Volvo', 'Mercedes', 'Audi']);
+        const mileageFilters = new Set(['12000', '15000']);
+        let sortColumn = null;
+        let sortAsc = true;
+
+        async function loadData() {
+            try {
+                const response = await fetch('../data/search-results.json');
+                const data = await response.json();
+
+                if (!data.searches || data.searches.length === 0) {
+                    showNoData();
+                    return;
+                }
+
+                const latestSearch = data.searches[data.searches.length - 1];
+                allResults = latestSearch.results || [];
+
+                renderMetadata(latestSearch);
+                renderHistory(data.searches);
+                applyFilters();
+                attachEventListeners();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showError('Failed to load search results: ' + error.message);
+            }
+        }
+
+        function renderMetadata(search) {
+            const lastUpdated = new Date(search.lastUpdated || search.timestamp);
+            const now = new Date();
+            const ageMs = now - lastUpdated;
+            const ageMinutes = Math.floor(ageMs / 60000);
+            const ageHours = Math.floor(ageMinutes / 60);
+            const ageDays = Math.floor(ageHours / 24);
+
+            let ageStr = '';
+            if (ageDays > 0) ageStr = `${ageDays} day${ageDays > 1 ? 's' : ''} ago`;
+            else if (ageHours > 0) ageStr = `${ageHours} hour${ageHours > 1 ? 's' : ''} ago`;
+            else ageStr = `${ageMinutes} minute${ageMinutes > 1 ? 's' : ''} ago`;
+
+            const cars = search.parameters.cars.join(', ');
+            const metadata = `
+                <strong>Search Date:</strong> ${lastUpdated.toLocaleString()} (${ageStr})<br>
+                <strong>Cars:</strong> ${cars}<br>
+                <strong>Lease Terms:</strong> 36 months | Down: $${search.parameters.downPayment} | Miles: ${search.parameters.annualMiles}/yr
+            `;
+            document.getElementById('metadata').innerHTML = metadata;
+        }
+
+        function renderHistory(searches) {
+            const historyList = document.getElementById('searchHistory');
+            historyList.innerHTML = '';
+
+            searches.forEach((search, idx) => {
+                const timestamp = new Date(search.timestamp);
+                const item = document.createElement('li');
+                item.className = 'search-history-item' + (idx === searches.length - 1 ? ' active' : '');
+                item.textContent = `${timestamp.toLocaleDateString()} ${timestamp.toLocaleTimeString()}`;
+                item.onclick = () => {
+                    allResults = search.results || [];
+                    renderMetadata(search);
+                    applyFilters();
+                };
+                historyList.appendChild(item);
+            });
+        }
+
+        function applyFilters() {
+            filteredResults = allResults.filter(result => {
+                const makeMatch = makeFilters.has(result.make);
+                const mileageMatch = mileageFilters.has(String(result.leaseDownPayment || 'N/A'));
+                return makeMatch;
+            });
+
+            sortResults();
+            renderTable();
+        }
+
+        function sortResults() {
+            if (!sortColumn) return;
+
+            filteredResults.sort((a, b) => {
+                let aVal = a[sortColumn];
+                let bVal = b[sortColumn];
+
+                if (typeof aVal === 'string') aVal = aVal.toLowerCase();
+                if (typeof bVal === 'string') bVal = bVal.toLowerCase();
+
+                if (aVal === undefined || aVal === null) aVal = '';
+                if (bVal === undefined || bVal === null) bVal = '';
+
+                if (aVal < bVal) return sortAsc ? -1 : 1;
+                if (aVal > bVal) return sortAsc ? 1 : -1;
+                return 0;
+            });
+        }
+
+        function renderTable() {
+            const container = document.getElementById('tableContainer');
+
+            if (filteredResults.length === 0) {
+                container.innerHTML = '<div class="no-data">No results match your filters.</div>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th onclick="toggleSort('make')">Make</th>
+                            <th onclick="toggleSort('model')">Model</th>
+                            <th onclick="toggleSort('trim')">Trim</th>
+                            <th onclick="toggleSort('year')">Year</th>
+                            <th onclick="toggleSort('leaseMonthly')">Lease Monthly</th>
+                            <th onclick="toggleSort('leaseTotal')">Lease Total (36mo)</th>
+                            <th onclick="toggleSort('leaseDownPayment')">Lease Down</th>
+                            <th onclick="toggleSort('mileageAllowance')">Mileage Allowance</th>
+                            <th onclick="toggleSort('buyPrice')">Buy Price</th>
+                            <th onclick="toggleSort('buyMonthly60')">Buy Monthly (60mo)</th>
+                            <th onclick="toggleSort('buyTotal60')">Buy Total (60mo)</th>
+                            <th onclick="toggleSort('buyMonthly72')">Buy Monthly (72mo)</th>
+                            <th onclick="toggleSort('buyTotal72')">Buy Total (72mo)</th>
+                            <th onclick="toggleSort('interestRate')">Interest Rate</th>
+                            <th onclick="toggleSort('dealer')">Dealer</th>
+                            <th onclick="toggleSort('sourceUrl')">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const leaseByTrim = {};
+            const buyByTrim = {};
+
+            filteredResults.forEach(result => {
+                const trimKey = `${result.make}-${result.model}-${result.trim}`;
+                if (!leaseByTrim[trimKey] || result.leaseTotal < leaseByTrim[trimKey]) {
+                    leaseByTrim[trimKey] = result.leaseTotal;
+                }
+                if (!buyByTrim[trimKey] || result.buyTotal60 < buyByTrim[trimKey]) {
+                    buyByTrim[trimKey] = result.buyTotal60;
+                }
+            });
+
+            filteredResults.forEach(result => {
+                const trimKey = `${result.make}-${result.model}-${result.trim}`;
+                const leaseDeal = result.leaseTotal === leaseByTrim[trimKey] ? 'deal-green' : (result.leaseTotal < leaseByTrim[trimKey] * 1.1 ? 'deal-yellow' : 'deal-red');
+                const buyDeal = result.buyTotal60 === buyByTrim[trimKey] ? 'deal-green' : (result.buyTotal60 < buyByTrim[trimKey] * 1.1 ? 'deal-yellow' : 'deal-red');
+
+                html += `
+                    <tr>
+                        <td>${result.make || '-'}</td>
+                        <td>${result.model || '-'}</td>
+                        <td>${result.trim || '-'}</td>
+                        <td>${result.year || '-'}</td>
+                        <td>$${(result.leaseMonthly || 0).toFixed(0)}</td>
+                        <td class="${leaseDeal}">$${(result.leaseTotal || 0).toFixed(0)}</td>
+                        <td>$${(result.leaseDownPayment || 0).toFixed(0)}</td>
+                        <td>${result.mileageAllowance || '-'} mi</td>
+                        <td>$${(result.buyPrice || 0).toFixed(0)}</td>
+                        <td>$${(result.buyMonthly60 || 0).toFixed(0)}</td>
+                        <td class="${buyDeal}">$${(result.buyTotal60 || 0).toFixed(0)}</td>
+                        <td>$${(result.buyMonthly72 || 0).toFixed(0)}</td>
+                        <td>$${(result.buyTotal72 || 0).toFixed(0)}</td>
+                        <td>${(result.interestRate || 0).toFixed(1)}%</td>
+                        <td>${result.dealer || '-'}</td>
+                        <td><a href="${result.sourceUrl || '#'}" target="_blank">Link</a></td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function toggleSort(column) {
+            if (sortColumn === column) {
+                sortAsc = !sortAsc;
+            } else {
+                sortColumn = column;
+                sortAsc = true;
+            }
+            sortResults();
+            renderTable();
+            updateSortIndicators();
+        }
+
+        function updateSortIndicators() {
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+            if (sortColumn) {
+                const ths = Array.from(document.querySelectorAll('th'));
+                const thIndex = ['make', 'model', 'trim', 'year', 'leaseMonthly', 'leaseTotal', 'leaseDownPayment', 'mileageAllowance', 'buyPrice', 'buyMonthly60', 'buyTotal60', 'buyMonthly72', 'buyTotal72', 'interestRate', 'dealer', 'sourceUrl'].indexOf(sortColumn);
+                if (ths[thIndex]) {
+                    ths[thIndex].classList.add(sortAsc ? 'sort-asc' : 'sort-desc');
+                }
+            }
+        }
+
+        function attachEventListeners() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.addEventListener('change', (e) => {
+                    if (e.target.name === 'make') {
+                        if (e.target.checked) {
+                            makeFilters.add(e.target.value);
+                        } else {
+                            makeFilters.delete(e.target.value);
+                        }
+                    } else if (e.target.name === 'mileage') {
+                        if (e.target.checked) {
+                            mileageFilters.add(e.target.value);
+                        } else {
+                            mileageFilters.delete(e.target.value);
+                        }
+                    }
+                    applyFilters();
+                });
+            });
+        }
+
+        function showNoData() {
+            document.getElementById('metadata').innerHTML = 'No search data found.';
+            document.getElementById('tableContainer').innerHTML = '<div class="no-data">No search results available. Run the skill first.</div>';
+        }
+
+        function showError(msg) {
+            document.getElementById('tableContainer').innerHTML = `<div class="no-data">Error: ${msg}</div>`;
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
