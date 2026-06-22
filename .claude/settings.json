@@ -1,0 +1,7 @@
+{
+  "skillName": "car-research",
+  "description": "Research and compare car lease vs buy options across California",
+  "version": "1.0.0",
+  "entryPoint": "src/skill.js",
+  "permissions": ["readFile", "writeFile", "shell"]
+}

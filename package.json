@@ -1,0 +1,32 @@
+{
+  "name": "car-research-agent",
+  "version": "1.0.0",
+  "description": "Claude Code skill for researching car lease vs buy options",
+  "main": "src/skill.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "jest",
+    "skill": "node src/skill.js",
+    "update": "node src/scheduled-update.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikhilsharma5/car-research-agent.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/nikhilsharma5/car-research-agent/issues"
+  },
+  "homepage": "https://github.com/nikhilsharma5/car-research-agent#readme",
+  "dependencies": {
+    "axios": "^1.18.0",
+    "cheerio": "^1.2.0",
+    "dotenv": "^17.4.2",
+    "jest": "^29.7.0"
+  }
+}
