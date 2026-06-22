@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 
 const readline = require('readline');
-const path = require('path');
-const { addSearch, updateSearchResults } = require('./storage');
-const { scrapeAllCars } = require('./scraper');
-const { calculateLeaseTotal, calculateLoanTotal, calculateMonthlyPayment, calculateMonthlyRate } = require('./calculator');
+const { addSearch } = require('./storage');
 
 const CARS = [
   'Lexus RX 350 AWD',
@@ -38,7 +35,7 @@ async function confirmDefaults(question, defaults) {
 }
 
 async function main() {
-  console.log('\n=== Car Lease Research Agent ===\n');
+  console.log('\n=== Car Lease Research Agent - Configuration Wizard ===\n');
 
   // Confirm cars
   const carsOk = await confirmDefaults('Cars:', CARS);
@@ -89,70 +86,15 @@ async function main() {
     loanMonths: LOAN_MONTHS
   };
 
-  console.log('\nStarting research...\n');
-
-  // Add search to storage
+  // Save configuration to storage
+  console.log('\nSaving configuration...');
   const search = addSearch(parameters);
-  const searchId = search.id;
 
-  const allResults = [];
-
-  // Scrape for each lease combination
-  for (const downPayment of DOWN_PAYMENTS_LEASE) {
-    for (const miles of ANNUAL_MILES) {
-      console.log(`Scraping lease prices (down: $${downPayment}, miles: ${miles})...`);
-      const scrapedResults = scrapeAllCars(CARS, miles);
-
-      if (scrapedResults.length === 0) {
-        console.warn(`  ⚠ No results found for ${downPayment}/${miles}`);
-        continue;
-      }
-
-      // Calculate lease totals
-      for (const result of scrapedResults) {
-        const leaseTotal = calculateLeaseTotal(result, LEASE_MONTHS, downPayment);
-        result.leaseTotal = leaseTotal;
-        result.leaseDownPayment = downPayment;
-        result.leaseTerm = LEASE_MONTHS;
-        result.annualMiles = miles;
-        result.lastUpdated = new Date().toISOString();
-        allResults.push(JSON.parse(JSON.stringify(result)));
-      }
-    }
-  }
-
-  // Calculate buy totals for Lexus only
-  console.log('\nCalculating loan totals (Lexus only)...');
-  const lexusResults = allResults.filter(r => r.make === 'Lexus');
-
-  for (const result of lexusResults) {
-    if (!result.buyPrice) {
-      result.buyPrice = result.leaseMonthly * 50; // Rough estimate if not from scraper
-    }
-
-    for (const rate of INTEREST_RATES) {
-      for (const months of LOAN_MONTHS) {
-        const monthlyRate = calculateMonthlyRate(rate);
-        const principal = result.buyPrice - DOWN_PAYMENT_BUY;
-        const monthlyPayment = calculateMonthlyPayment(principal, rate, months);
-        const buyTotal = calculateLoanTotal(result.buyPrice, DOWN_PAYMENT_BUY, rate, months);
-
-        result.buyMonthly = Math.round(monthlyPayment);
-        result.buyTotal = Math.round(buyTotal);
-        result.interestRate = rate;
-        result.loanMonths = months;
-        result.lastUpdated = new Date().toISOString();
-      }
-    }
-  }
-
-  // Store results
-  console.log('\nSaving results...');
-  updateSearchResults(searchId, allResults);
-
-  const dashboardPath = path.resolve(__dirname, '../public/dashboard.html');
-  console.log(`\n✓ Complete! Results saved to: ${search.id}`);
-  console.log(`\nOpen dashboard: file://${dashboardPath}\n`);
+  console.log('\n✓ Setup complete!\n');
+  console.log('Configuration saved. Daily updates will generate results-YYYY-MM-DD.html files.\n');
+  console.log('To enable daily automatic updates, run:');
+  console.log('  /schedule node src/scheduled-update.js --cron "0 8 * * *"\n');
+  console.log('This will run daily at 8:00 AM and generate new HTML reports.\n');
 }
 
 main().catch(err => {
